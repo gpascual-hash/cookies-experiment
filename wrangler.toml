@@ -5,4 +5,4 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "cookies-experiment-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "c3964484-d1c2-44a8-896d-fd4289bae118"
