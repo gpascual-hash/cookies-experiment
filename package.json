@@ -1,0 +1,20 @@
+{
+  "name": "cookies-experiment",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && tsc -p functions/tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc --noEmit && tsc -p functions/tsconfig.json --noEmit",
+    "preview": "vite preview",
+    "cf:dev": "wrangler pages dev ./dist",
+    "cf:deploy": "wrangler pages deploy ./dist --project-name=cookies-experiment"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "wrangler": "^4.168.0"
+  }
+}
