@@ -1,6 +1,6 @@
 import type { DeviceType, Env, EventType, Variant } from '../types';
 
-const VALID_VARIANTS = new Set<Variant>(['A', 'B', 'C']);
+const VALID_VARIANTS = new Set<Variant>(['A', 'B']);
 const VALID_EVENTS = new Set<EventType>([
   'impression',
   'accept_all',

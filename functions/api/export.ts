@@ -24,7 +24,7 @@ interface VariantSummaryRow {
 }
 
 const DEFAULT_ADMIN_KEY = 'tfg2026';
-const ALL_VARIANTS: Variant[] = ['A', 'B', 'C'];
+const ALL_VARIANTS: Variant[] = ['A', 'B'];
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';

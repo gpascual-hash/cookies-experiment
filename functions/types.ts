@@ -4,7 +4,7 @@ export interface Env {
   HASH_SALT?: string;
 }
 
-export type Variant = 'A' | 'B' | 'C';
+export type Variant = 'A' | 'B';
 
 export type EventType =
   | 'impression'

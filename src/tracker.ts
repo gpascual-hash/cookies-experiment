@@ -1,4 +1,4 @@
-export type Variant = 'A' | 'B' | 'C';
+export type Variant = 'A' | 'B';
 
 export type DecisionEventType = 'accept_all' | 'reject_all' | 'save_custom';
 
@@ -11,13 +11,13 @@ interface TrackEventPayload {
   decision_ms: number | null;
 }
 
-const VALID_VARIANTS: readonly Variant[] = ['A', 'B', 'C'];
+const VALID_VARIANTS: readonly Variant[] = ['A', 'B'];
 const TRACK_ENDPOINT = '/api/track';
 
 export function resolveVariant(search: string = window.location.search): Variant {
   const params = new URLSearchParams(search);
   const forced = params.get('v')?.trim().toUpperCase();
-  if (forced === 'A' || forced === 'B' || forced === 'C') {
+  if (forced === 'A' || forced === 'B') {
     return forced;
   }
   const index = Math.floor(Math.random() * VALID_VARIANTS.length);

@@ -149,40 +149,12 @@ function renderVariantB(): string {
   `;
 }
 
-function renderVariantC(): string {
-  return `
-    <div class="cookie-card cookie-card--c" role="dialog" aria-modal="true" aria-labelledby="cookie-title-c">
-      <div class="promo-pill-c">Ventajas exclusivas KINETIK</div>
-      <h2 id="cookie-title-c" class="cookie-title cookie-title--c">
-        Mejora tu experiencia y recibe descuentos exclusivos
-      </h2>
-      <p class="cookie-text cookie-text--c">
-        Activa las cookies para desbloquear ofertas personalizadas, alertas de reposición de tu talla
-        y acceso anticipado a nuestros lanzamientos limitados.
-      </p>
-
-      <div class="cookie-actions-c">
-        <button type="button" class="btn-hero-c" data-action="accept_all">
-          <span>Aceptar y continuar</span>
-          <span aria-hidden="true">→</span>
-        </button>
-
-        <button type="button" class="btn-ghost-c" data-action="reject_all">
-          Continuar sin aceptar
-        </button>
-      </div>
-    </div>
-  `;
-}
-
 function getVariantMarkup(variant: Variant): string {
   switch (variant) {
     case 'A':
       return renderVariantA();
     case 'B':
       return renderVariantB();
-    case 'C':
-      return renderVariantC();
   }
 }
 
