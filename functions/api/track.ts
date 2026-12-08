@@ -8,6 +8,7 @@ const VALID_EVENTS = new Set<EventType>([
   'save_custom',
   'bounce',
 ]);
+const DEFAULT_HASH_SALT = 'kinetik-tfg2026-salt';
 
 interface TrackPayload {
   session_id: string;
@@ -21,6 +22,23 @@ function detectDeviceType(userAgent: string | null): DeviceType {
   const mobileRegex =
     /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i;
   return mobileRegex.test(userAgent) ? 'mobile' : 'desktop';
+}
+
+async function computeVisitorHash(
+  request: Request,
+  salt: string
+): Promise<string> {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ??
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ??
+    'unknown';
+  const userAgent = request.headers.get('User-Agent') ?? 'unknown';
+  const raw = `${salt}:${ip}:${userAgent}`;
+  const encoded = new TextEncoder().encode(raw);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('');
 }
 
 function validatePayload(raw: unknown): TrackPayload | null {
@@ -100,21 +118,45 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     const deviceType = detectDeviceType(context.request.headers.get('User-Agent'));
+    const visitorHash = await computeVisitorHash(
+      context.request,
+      context.env.HASH_SALT || DEFAULT_HASH_SALT
+    );
+
+    const existing = await context.env.DB.prepare(
+      `SELECT 1 AS found
+       FROM cookie_events
+       WHERE visitor_hash = ? AND session_id != ?
+       LIMIT 1`
+    )
+      .bind(visitorHash, payload.session_id)
+      .first<{ found: number }>();
+
+    const isRepeat = existing ? 1 : 0;
 
     await context.env.DB.prepare(
-      `INSERT INTO cookie_events (session_id, variant, event_type, decision_ms, device_type)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO cookie_events (
+         session_id,
+         variant,
+         event_type,
+         decision_ms,
+         device_type,
+         visitor_hash,
+         is_repeat
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         payload.session_id,
         payload.variant,
         payload.event_type,
         payload.decision_ms,
-        deviceType
+        deviceType,
+        visitorHash,
+        isRepeat
       )
       .run();
 
-    return jsonResponse({ ok: true }, 201);
+    return jsonResponse({ ok: true, is_repeat: isRepeat === 1 }, 201);
   } catch (err) {
     console.error('Error recording cookie event:', err);
     return jsonResponse({ error: 'Internal server error' }, 500);

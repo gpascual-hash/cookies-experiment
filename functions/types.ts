@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   ADMIN_KEY?: string;
+  HASH_SALT?: string;
 }
 
 export type Variant = 'A' | 'B' | 'C';

@@ -7,12 +7,15 @@ interface CookieEventRow {
   event_type: string;
   decision_ms: number | null;
   device_type: string;
+  visitor_hash: string | null;
+  is_repeat: number;
   created_at: string;
 }
 
 interface VariantSummaryRow {
   variant: Variant;
   total_sessions: number;
+  repeat_sessions: number;
   accept_count: number;
   reject_count: number;
   custom_count: number;
@@ -52,7 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   try {
     if (format === 'csv') {
       const { results } = await context.env.DB.prepare(
-        `SELECT id, session_id, variant, event_type, decision_ms, device_type, created_at
+        `SELECT id, session_id, variant, event_type, decision_ms, device_type, visitor_hash, is_repeat, created_at
          FROM cookie_events
          ORDER BY id ASC`
       ).all<CookieEventRow>();
@@ -64,6 +67,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         'event_type',
         'decision_ms',
         'device_type',
+        'visitor_hash',
+        'is_repeat',
         'created_at',
       ].join(',');
 
@@ -75,6 +80,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
           escapeCsvCell(row.event_type),
           escapeCsvCell(row.decision_ms),
           escapeCsvCell(row.device_type),
+          escapeCsvCell(row.visitor_hash),
+          escapeCsvCell(row.is_repeat),
           escapeCsvCell(row.created_at),
         ].join(',')
       );
@@ -96,6 +103,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
          SELECT
            variant,
            session_id,
+           MAX(is_repeat) AS is_repeat_session,
            MAX(CASE WHEN event_type = 'accept_all' THEN 1 ELSE 0 END) AS did_accept,
            MAX(CASE WHEN event_type = 'reject_all' THEN 1 ELSE 0 END) AS did_reject,
            MAX(CASE WHEN event_type = 'save_custom' THEN 1 ELSE 0 END) AS did_custom,
@@ -108,12 +116,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
        )
        SELECT
          variant,
-         COUNT(*) AS total_sessions,
-         SUM(did_accept) AS accept_count,
-         SUM(did_reject) AS reject_count,
-         SUM(did_custom) AS custom_count,
-         SUM(CASE WHEN did_accept = 0 AND did_reject = 0 AND did_custom = 0 THEN 1 ELSE 0 END) AS bounce_count,
-         ROUND(AVG(decision_ms), 2) AS avg_decision_ms
+         SUM(CASE WHEN is_repeat_session = 0 THEN 1 ELSE 0 END) AS total_sessions,
+         SUM(CASE WHEN is_repeat_session = 1 THEN 1 ELSE 0 END) AS repeat_sessions,
+         SUM(CASE WHEN is_repeat_session = 0 THEN did_accept ELSE 0 END) AS accept_count,
+         SUM(CASE WHEN is_repeat_session = 0 THEN did_reject ELSE 0 END) AS reject_count,
+         SUM(CASE WHEN is_repeat_session = 0 THEN did_custom ELSE 0 END) AS custom_count,
+         SUM(CASE WHEN is_repeat_session = 0 AND did_accept = 0 AND did_reject = 0 AND did_custom = 0 THEN 1 ELSE 0 END) AS bounce_count,
+         ROUND(AVG(CASE WHEN is_repeat_session = 0 THEN decision_ms ELSE NULL END), 2) AS avg_decision_ms
        FROM session_summary
        GROUP BY variant
        ORDER BY variant ASC`
@@ -129,6 +138,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       return {
         variant,
         total_sessions: Number(row?.total_sessions ?? 0),
+        repeat_sessions: Number(row?.repeat_sessions ?? 0),
         accept_count: Number(row?.accept_count ?? 0),
         reject_count: Number(row?.reject_count ?? 0),
         custom_count: Number(row?.custom_count ?? 0),
@@ -144,6 +154,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       JSON.stringify(
         {
           generated_at: new Date().toISOString(),
+          deduplicated: true,
           variants: summary,
         },
         null,

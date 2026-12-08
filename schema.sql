@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS cookie_events (
   ),
   decision_ms INTEGER,
   device_type TEXT NOT NULL CHECK (device_type IN ('mobile', 'desktop')),
+  visitor_hash TEXT,
+  is_repeat INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -15,3 +17,6 @@ CREATE INDEX IF NOT EXISTS idx_cookie_events_variant_event
 
 CREATE INDEX IF NOT EXISTS idx_cookie_events_session_id
   ON cookie_events (session_id);
+
+CREATE INDEX IF NOT EXISTS idx_cookie_events_visitor_hash
+  ON cookie_events (visitor_hash);
