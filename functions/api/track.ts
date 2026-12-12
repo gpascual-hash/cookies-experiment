@@ -24,6 +24,24 @@ function detectDeviceType(userAgent: string | null): DeviceType {
   return mobileRegex.test(userAgent) ? 'mobile' : 'desktop';
 }
 
+const BOT_UA_REGEX =
+  /bot\b|crawler|spider|slurp|whatsapp|telegrambot|twitterbot|facebookexternalhit|facebot|linkedinbot|slackbot|discordbot|embedly|applebot|bingbot|googlebot|bytespider|headlesschrome|phantomjs|lighthouse|pagespeed|curl\/|wget\/|python-requests|node-fetch|axios\/|go-http-client|cf-ray-preview|snapchat|pinterest|redditbot|semrush|ahrefs|mj12bot|yandex/i;
+
+function isBotOrPrefetch(request: Request): boolean {
+  const userAgent = request.headers.get('User-Agent')?.trim() ?? '';
+  if (!userAgent || BOT_UA_REGEX.test(userAgent)) {
+    return true;
+  }
+
+  const purpose = (
+    request.headers.get('Purpose') ??
+    request.headers.get('Sec-Purpose') ??
+    ''
+  ).toLowerCase();
+
+  return purpose.includes('prefetch') || purpose.includes('preview');
+}
+
 async function computeVisitorHash(
   request: Request,
   salt: string
@@ -100,6 +118,10 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
+    if (isBotOrPrefetch(context.request)) {
+      return jsonResponse({ ok: true, ignored: 'bot_or_prefetch' }, 200);
+    }
+
     const rawText = await context.request.text();
     if (!rawText) {
       return jsonResponse({ error: 'Empty request body' }, 400);

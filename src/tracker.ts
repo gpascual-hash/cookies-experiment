@@ -104,6 +104,23 @@ export class CookieExperimentTracker {
     if (this.impressionTimestamp !== null) {
       return;
     }
+    if (typeof navigator !== 'undefined' && navigator.webdriver === true) {
+      return;
+    }
+    if (
+      typeof document !== 'undefined' &&
+      (document as Document & { prerendering?: boolean }).prerendering
+    ) {
+      document.addEventListener(
+        'prerenderingchange',
+        () => {
+          this.trackImpression();
+        },
+        { once: true }
+      );
+      return;
+    }
+
     this.impressionTimestamp = performance.now();
     sendPayload({
       session_id: this.sessionId,

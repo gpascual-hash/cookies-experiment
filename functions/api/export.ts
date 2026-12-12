@@ -98,6 +98,82 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       });
     }
 
+    if (format === 'sessions_csv') {
+      const { results } = await context.env.DB.prepare(
+        `WITH session_summary AS (
+           SELECT
+             session_id,
+             variant,
+             MAX(is_repeat) AS is_repeat_session,
+             MAX(CASE WHEN event_type = 'accept_all' THEN 1 ELSE 0 END) AS did_accept,
+             MAX(CASE WHEN event_type = 'reject_all' THEN 1 ELSE 0 END) AS did_reject,
+             MAX(CASE WHEN event_type = 'save_custom' THEN 1 ELSE 0 END) AS did_custom,
+             MIN(CASE
+               WHEN event_type IN ('accept_all', 'reject_all', 'save_custom')
+               THEN decision_ms
+             END) AS decision_ms,
+             MAX(device_type) AS device_type,
+             MIN(created_at) AS created_at
+           FROM cookie_events
+           WHERE variant IN ('A', 'B')
+           GROUP BY variant, session_id
+         )
+         SELECT
+           session_id,
+           variant,
+           CASE
+             WHEN did_accept = 1 THEN 'acepto'
+             WHEN did_reject = 1 THEN 'rechazo'
+             WHEN did_custom = 1 THEN 'personalizo'
+             ELSE 'abandono'
+           END AS resultado,
+           decision_ms,
+           device_type,
+           created_at
+         FROM session_summary
+         WHERE is_repeat_session = 0
+         ORDER BY created_at ASC`
+      ).all<{
+        session_id: string;
+        variant: string;
+        resultado: string;
+        decision_ms: number | null;
+        device_type: string;
+        created_at: string;
+      }>();
+
+      const header = [
+        'session_id',
+        'variant',
+        'resultado',
+        'decision_ms',
+        'device_type',
+        'created_at',
+      ].join(',');
+
+      const lines = (results ?? []).map((row) =>
+        [
+          escapeCsvCell(row.session_id),
+          escapeCsvCell(row.variant),
+          escapeCsvCell(row.resultado),
+          escapeCsvCell(row.decision_ms),
+          escapeCsvCell(row.device_type),
+          escapeCsvCell(row.created_at),
+        ].join(',')
+      );
+
+      const csvContent = [header, ...lines].join('\r\n') + '\r\n';
+
+      return new Response(csvContent, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="experimento_sesiones.csv"',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
     const { results } = await context.env.DB.prepare(
       `WITH session_summary AS (
          SELECT
