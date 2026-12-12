@@ -511,6 +511,75 @@ body.modal-open {
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
 }
 
+.thanks-overlay[hidden] {
+  display: none;
+}
+
+.thanks-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(5px);
+}
+
+.thanks-card {
+  width: min(440px, 100%);
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px;
+  padding: 1.85rem 1.65rem;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+
+.thanks-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.thanks-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.thanks-text {
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.thanks-close-btn {
+  margin-top: 1.35rem;
+  height: 44px;
+  padding: 0 1.4rem;
+  border-radius: 10px;
+  border: none;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.thanks-close-btn:hover {
+  background: #1e293b;
+}
+
 /* =========================================================
    COOKIE MODAL OVERLAY & 3 EXPERIMENT VARIANTS
    ========================================================= */

@@ -354,6 +354,19 @@ export function renderStorefront(container: HTMLElement): void {
       </footer>
 
       <div class="cart-toast" id="cart-toast" role="status" aria-live="polite" hidden></div>
+
+      <div class="thanks-overlay" id="thanks-overlay" hidden>
+        <div class="thanks-card" role="dialog" aria-modal="true" aria-labelledby="thanks-title">
+          <div class="thanks-icon" aria-hidden="true">✓</div>
+          <h2 id="thanks-title" class="thanks-title">¡Gracias por participar!</h2>
+          <p class="thanks-text" id="thanks-summary">
+            Tu selección se ha añadido correctamente al carrito. Ya puedes abandonar o cerrar esta página cuando quieras.
+          </p>
+          <button type="button" class="thanks-close-btn" id="thanks-close-btn">
+            Cerrar aviso
+          </button>
+        </div>
+      </div>
     </div>
   `;
 
@@ -362,7 +375,32 @@ export function renderStorefront(container: HTMLElement): void {
   const selectedColorNameEl = container.querySelector<HTMLElement>('#selected-color-name');
   const cartCountEl = container.querySelector<HTMLElement>('#cart-count');
   const addToCartBtn = container.querySelector<HTMLButtonElement>('#add-to-cart-btn');
+  const headerCartBtn = container.querySelector<HTMLButtonElement>('#header-cart-btn');
   const toastEl = container.querySelector<HTMLElement>('#cart-toast');
+  const thanksOverlay = container.querySelector<HTMLElement>('#thanks-overlay');
+  const thanksSummaryEl = container.querySelector<HTMLElement>('#thanks-summary');
+  const thanksCloseBtn = container.querySelector<HTMLButtonElement>('#thanks-close-btn');
+
+  const openThanksModal = () => {
+    if (thanksSummaryEl) {
+      thanksSummaryEl.innerHTML = `Has añadido las <strong>Aero Pulse V3 (${selectedColor.name}, talla ${selectedSize} EU)</strong> al carrito. Tu participación ha quedado registrada; ya puedes abandonar o cerrar esta página.`;
+    }
+    if (thanksOverlay) {
+      thanksOverlay.hidden = false;
+    }
+  };
+
+  thanksCloseBtn?.addEventListener('click', () => {
+    if (thanksOverlay) {
+      thanksOverlay.hidden = true;
+    }
+  });
+
+  thanksOverlay?.addEventListener('click', (event) => {
+    if (event.target === thanksOverlay && thanksOverlay) {
+      thanksOverlay.hidden = true;
+    }
+  });
 
   container.querySelectorAll<HTMLButtonElement>('.swatch-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -406,5 +444,10 @@ export function renderStorefront(container: HTMLElement): void {
         toastEl.hidden = true;
       }, 3200);
     }
+    openThanksModal();
+  });
+
+  headerCartBtn?.addEventListener('click', () => {
+    openThanksModal();
   });
 }
